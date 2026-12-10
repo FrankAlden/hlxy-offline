@@ -1,4 +1,4 @@
-"""Build the v217 offline Lua release from a matching local APK."""
+"""Build the v218 offline Lua release from a matching local APK."""
 from argparse import ArgumentParser
 from hashlib import file_digest, sha256
 import json
@@ -7,6 +7,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 
 ROOT = Path(__file__).resolve().parents[1]
 LUA_PREFIX = "assets/luaScript/"
+CLIENT_PATCHES = ("client-v217.json", "client-v218.json")
 
 
 def checksum(data):
@@ -24,7 +25,7 @@ def revise_lua(data, patch):
         rows[line:line + change["remove"]] = [change["insert"]]
     result = "".join(rows).encode("utf-8")
     if checksum(result) != patch["after"]:
-        raise ValueError("Client Lua patch did not match the v217 release")
+        raise ValueError("Client Lua patch did not produce the expected content")
     return result
 
 
@@ -39,22 +40,32 @@ def revise_manifest(data, patch):
             raise ValueError("Unexpected AndroidManifest.xml byte")
         result[index] = new
     if checksum(result) != patch["after"]:
-        raise ValueError("AndroidManifest.xml patch did not match the v217 release")
+        raise ValueError("AndroidManifest.xml patch did not produce the expected content")
     return bytes(result)
 
 
 def build(base, output):
-    rules = json.loads((ROOT / "patches" / "client-v217.json").read_text(encoding="utf-8"))
+    rules = [json.loads((ROOT / "patches" / file).read_text(encoding="utf-8"))
+             for file in CLIENT_PATCHES]
     with base.open("rb") as archive:
-        if file_digest(archive, "sha256").hexdigest() not in rules["bases"].values():
-            raise ValueError("Use the project’s verified local v216 or v217 APK")
+        digest = file_digest(archive, "sha256").hexdigest()
+    start = next((i for i, step in enumerate(rules) if digest in step["bases"].values()), None)
+    if start is None:
+        raise ValueError("Use the project's verified local v216, v217 or v218 APK")
+
     source = ROOT / "src"
     replacements = {file.relative_to(source).as_posix(): file.read_bytes()
                     for file in (source / LUA_PREFIX).rglob("*.lua")}
     with ZipFile(base) as apk:
-        for name, mapping in rules["client"].items():
-            replacements[name] = revise_lua(apk.read(name), mapping)
-        replacements["AndroidManifest.xml"] = revise_manifest(apk.read("AndroidManifest.xml"), rules["manifest"])
+        client_files = {}
+        manifest = apk.read("AndroidManifest.xml")
+        for step in rules[start:]:
+            for name, mapping in step["client"].items():
+                data = client_files[name] if name in client_files else apk.read(name)
+                client_files[name] = revise_lua(data, mapping)
+            manifest = revise_manifest(manifest, step["manifest"])
+        replacements.update(client_files)
+        replacements["AndroidManifest.xml"] = manifest
         with ZipFile(output, mode="x", compression=ZIP_DEFLATED) as release:
             for info in apk.infolist():
                 name = info.filename
@@ -68,7 +79,7 @@ def build(base, output):
 
 def main():
     parser = ArgumentParser(description=__doc__)
-    parser.add_argument("--base", type=Path, required=True, help="Verified local v216 or v217 APK")
+    parser.add_argument("--base", type=Path, required=True, help="Verified local v216, v217 or v218 APK")
     parser.add_argument("--out", type=Path, required=True, help="Path for a new unsigned APK")
     args = parser.parse_args()
     try:

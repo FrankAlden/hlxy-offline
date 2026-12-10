@@ -8,17 +8,49 @@ local function random(s,max)
  r.state=r.state*48271%2147483647;r.draws=r.draws+1;assert(E.uint(r.draws),'符文随机计数超限')
  return r.state%max+1
 end
-function N.apply(s,cmd,q,v)
+local stonePrice=1500
+local function levelPlan(s,v,ceiling,allowGold)
+ local stone=s.scores[tostring(card_cs_pb.RUNE_STONE_ID)]or 0
+ local budget=stone+(allowGold and math.floor(s.role.by/stonePrice)or 0)
+ local cost,level=0,v.level
+ while level<ceiling do
+  local row=assert(rune_lvup[level],'符文升级费用缺失')
+  assert(E.uint(row.RuneStone),'符文升级费用无效')
+  if cost+row.RuneStone>budget then break end
+  cost=cost+row.RuneStone
+  level=level+1
+ end
+ stone=math.min(stone,cost)
+ local gold=(cost-stone)*stonePrice
+ return {from=v.level,to=level,stone=stone,gold=gold,allowGold=allowGold==true,
+  signature=table.concat({v.instID,v.resID,v.level,level,stone,gold,allowGold and 1 or 0},':')}
+end
+
+function N.maxPlan(s,v,allowGold)
+ local d=C.get(v.resID)
+ if d.CanLvup~=1 or d.Feature==0 then return nil,'该符文无法升级' end
+ if v.level>=d.LevelMax then return nil,'符文已到当前阶级上限' end
+ local plan=levelPlan(s,v,d.LevelMax,allowGold)
+ if plan.to==plan.from then
+  return nil,allowGold and '符文石和金币不足' or '可用符文石不足'
+ end
+ return plan
+end
+
+function N.apply(s,cmd,q,v,batch)
  assert(R.confirmed==true and R.version==1,'符文培养公式尚未确认，未消耗资源')
  assert(R.ordinaryGrowth=='stage_linear'and R.upclass=='add_uniform_on_failure','未实现的符文培养策略')
  local p=card_cs_pb;local d=C.get(v.resID)
  if cmd==p.RUNE_LVUP then
   assert(d.CanLvup==1 and d.Feature~=0,'符文无法升级');local n=q.upLevel.upLevel
-  assert(E.uint(n)and n>=1 and n<=10 and v.level+n<=d.LevelMax,'符文升级次数或等级上限无效')
-  local cost=0;for level=v.level,v.level+n-1 do cost=cost+assert(rune_lvup[level],'符文升级费用缺失').RuneStone end
-  local stone=math.min(s.scores[tostring(p.RUNE_STONE_ID)]or 0,cost)
-  E.score(s,p.RUNE_STONE_ID,-stone);E.money(s,'by',-(cost-stone)*1500)
-  v.level=v.level+n;v.attrValue=(v.attrValue or 0)+d.AttrGrow*n
+  assert(E.uint(n)and n>=1 and (batch or n<=10)and v.level+n<=d.LevelMax,'符文升级次数或等级上限无效')
+  local plan=levelPlan(s,v,v.level+n,not batch or batch.allowGold)
+  assert(plan.to==v.level+n,'符文石或金币不足')
+  assert(not batch or plan.signature==batch.signature,'符文等级或材料已变化，请重新升级')
+  E.score(s,p.RUNE_STONE_ID,-plan.stone)
+  E.money(s,'by',-plan.gold)
+  v.level=plan.to
+  v.attrValue=(v.attrValue or 0)+d.AttrGrow*n
   return{}
  elseif cmd==p.RUNE_UPCLASS then
   assert(d.Feature==0 or(v.attrValue or 0)==d.AttrGrow*v.level,'旧符文属性与精炼换算不一致，保留原值，未消耗')

@@ -253,7 +253,7 @@ function O.schedule()
       local f=io.open(O.path() .. '.error.txt','ab')
       if f then f:write(os.date() .. '\n' .. tostring(err) .. '\n'); f:close() end
       if ReconnectMgr then ReconnectMgr:RemoveReconnectingLayer() end
-      if messagebox then messagebox:create1('单机 v217 运行错误',tostring(err):sub(1,700)) end
+      if messagebox then messagebox:create1('单机 v218 运行错误',tostring(err):sub(1,700)) end
     end
     O.scheduled=false
     if #O.pending > 0 then O.schedule() end
@@ -863,7 +863,7 @@ function O.send(req)
     O.log(err)
     if ReconnectMgr then ReconnectMgr:RemoveReconnectingLayer() end
     if req.msg2s.type==card_cs_pb.ENTER_FIGHT then Challenges.release(req)end
-    if messagebox and not TrustWork.running()then messagebox:create1('单机 v217 运行错误',tostring(err):sub(1,700))end
+    if messagebox and not TrustWork.running()then messagebox:create1('单机 v218 运行错误',tostring(err):sub(1,700))end
     O.lastError=err
     if FeatureEconomy.handles(req)then FeatureEconomy.release(req)end
     if req.msg2s.type==card_cs_pb.MARKET and (req.msg2s.market.cmd==card_cs_pb.CARD_MARKET_BUY_GOLD

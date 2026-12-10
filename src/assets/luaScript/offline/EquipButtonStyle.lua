@@ -35,6 +35,13 @@ function B.apply(button,title)
   disabled:setVisible(false)
   views[button]={normal=normal,disabled=disabled}
 end
+function B.create(title)
+  local label=CCLabelTTF:create(title,'Helvetica',24)
+  local background=CCScale9Sprite:create('equipNew/equip_upstage.png')
+  local button=CCControlButton:create(label,background)
+  B.apply(button,title)
+  return button
+end
 function B.setEnabled(button,enabled)
   button:setEnabled(enabled)
   local v=views[button]

@@ -1,0 +1,150 @@
+{
+  "bases": {
+    "217": "4380fabda93b089f12dde9e5435923d2b6d8751d1252b74212d8d5907f5ff276",
+    "218": "7e790642175902f9f6205f6455ffaa84fd1a0c05b1483dc216eb29f7ef648a3f"
+  },
+  "manifest": {
+    "before": "d22b167a161b13db63ae17e04cc2820d203391c274dca9fe98ae0aa86c1f6642",
+    "after": "1bd0dbb774b9ad6a4927f9d8b4c5f3abfa2a40e04765f98b1955c19a5f6f637d",
+    "bytes": [
+      [
+        5110,
+        55,
+        56
+      ],
+      [
+        5736,
+        193,
+        194
+      ]
+    ]
+  },
+  "client": {
+    "assets/luaScript/launch_nochange/Authorization.lua": {
+      "before": "4a760934ba2ed31e729dfa1bac256e858f0cb7869e4139ddb803222505248b7f",
+      "after": "7b8030554a35b547b21ff78cffa588756b697f9955f02075f5f67ed6e4bc0426",
+      "edits": [
+        {
+          "line": 396,
+          "remove": 1,
+          "insert": "\tlocal lblVersion = CCLabelTTF:create(\"单机修复版 v218\", \"Arial\", 24);\r\n"
+        }
+      ]
+    },
+    "assets/luaScript/uilogic/fofa/card_info_fofa.lua": {
+      "before": "dd18a112c682b59124d17b38691f95996bc34f07f47f15b351d33d18b02b772f",
+      "after": "f9b55cdd61c785f331fecea90db236fce81242d3c3d6e06e2694d3051630e4ae",
+      "edits": [
+        {
+          "line": 6,
+          "remove": 0,
+          "insert": "local ButtonStyle = require('offline/EquipButtonStyle')\n\nlocal function addMaxUpgradeButton(btnBook,parent)\n  if not Offline or not Offline.state or Offline.online then return end\n  local x,y = btnBook:getPosition()\n  local button = ButtonStyle.create('一键升级')\n  button:setPosition(ccp(x,y-35))\n  button:setTouchPriority(g_Priority_ThirdLayer_Button_Default)\n  CardInfoFofaLayer.maxUpgradeButton = button\n  CardInfoFofaLayer.originalBookY = y\n  parent:addChild(button,2)\n  button:addHandleOfControlEvent(function()\n    if CardInfoFofaLayer.maxUpgradeButton~=button or not iCharacterID or iPrepareConsumeNum~=0 then return end\n    local plan,why = require('offline/Fofa').maxPlan(Offline.state,iCharacterID)\n    if not plan then CardFloatTIPS.ShowDefault(why);return end\n    local last = iLastLevel\n    iLastLevel = plan.from\n    if FofaLogic:reqFofaUpgrade(iCharacterID,plan.bookID,plan.num,plan)then\n      ButtonStyle.setEnabled(button,false)\n    else\n      iLastLevel = last\n      CardInfoFofa.updateProgress()\n    end\n  end,CCControlEventTouchUpInside)\nend\n\nlocal function updateMaxUpgradeButton(visible,canUpgrade)\n  local button = CardInfoFofaLayer.maxUpgradeButton\n  if not button then return end\n  button:setVisible(visible)\n  if visible then ButtonStyle.setEnabled(button,canUpgrade)end\n  CardInfoFofaLayer.btnBook:setPositionY(CardInfoFofaLayer.originalBookY+(visible and 36 or 0))\nend\n"
+        },
+        {
+          "line": 164,
+          "remove": 0,
+          "insert": "    updateMaxUpgradeButton(false,false)\n"
+        },
+        {
+          "line": 168,
+          "remove": 0,
+          "insert": "    updateMaxUpgradeButton(false,false)\n"
+        },
+        {
+          "line": 171,
+          "remove": 0,
+          "insert": "  if CardInfoFofaLayer.maxUpgradeButton then\n    updateMaxUpgradeButton(FofaLogic:isFofaOpen(iCharacterID),\n      iPrepareConsumeNum==0 and iHasNum>=iNeedBookNum-iHasConsumeNum)\n  end\n"
+        },
+        {
+          "line": 368,
+          "remove": 0,
+          "insert": "  addMaxUpgradeButton(btnBook,nodePhase)\n"
+        },
+        {
+          "line": 386,
+          "remove": 1,
+          "insert": "        if iPrepareConsumeNum>0 then CardInfoFofa.playLevelUpNumber(iPrepareConsumeNum)end\n"
+        },
+        {
+          "line": 388,
+          "remove": 1,
+          "insert": "        if iLastLevel>=0 and FofaInfo.level>iLastLevel then\n"
+        },
+        {
+          "line": 419,
+          "remove": 0,
+          "insert": "      CardInfoFofaLayer.maxUpgradeButton = nil\n      CardInfoFofaLayer.originalBookY = nil\n"
+        }
+      ]
+    },
+    "assets/luaScript/uilogic/fofa/fofa_logic.lua": {
+      "before": "93ba7cc0b8d687ad205cf565b0979abdf6b262f590ffa92f3ca80bb7d2184595",
+      "after": "2ecef246063d0cc0987735f89403620967eaa01130bb4c1215bfb7073dd4c25f",
+      "edits": [
+        {
+          "line": 166,
+          "remove": 1,
+          "insert": "function FofaLogic:reqFofaUpgrade(iCharacterID, iBookID, iBookNum, batch)\n"
+        },
+        {
+          "line": 175,
+          "remove": 0,
+          "insert": "  if batch then\n    if not Offline or not Offline.state or Offline.online then return false end\n    require('offline/FeatureEconomy').bindUpgrade(msg,batch)\n    return Offline.send(msg)\n  end\n"
+        }
+      ]
+    },
+    "assets/luaScript/uilogic/rune/rune_ability_unwear.lua": {
+      "before": "990c0c34d2efd07cb5c0935980c4fb6faf13fecef52080ba24f7fdeca0e4c6c1",
+      "after": "f353ea9bf3b1265bd7e0665825e65960bf97acf00114db30138fdce6c946fb66",
+      "edits": [
+        {
+          "line": 85,
+          "remove": 0,
+          "insert": "      RuneUnwearLayer.maxUpgradeButton = nil\r\n"
+        }
+      ]
+    },
+    "assets/luaScript/uilogic/rune/rune_ability_upgrade.lua": {
+      "before": "c932632aa0237ee7943c8b8c2e627d7a1c2d1f8c5285cfab575c549f790dda7a",
+      "after": "3d9515695a24ab8b1e0138d355d2dea56d53106d848fd9b48c0d39f33ff47d20",
+      "edits": [
+        {
+          "line": 2,
+          "remove": 0,
+          "insert": "local ButtonStyle = require('offline/EquipButtonStyle')\r\n\r\nlocal function maxUpgradePlan()\r\n  local rune = RuneUnwearUI.S2CRuneInst\r\n  if not rune or not Offline or not Offline.state or Offline.online then return nil end\r\n  return require('offline/RuneTraining').maxPlan(Offline.state,rune,RuneUnwearUI.isCheckBy==true)\r\nend\r\n\r\nlocal function addMaxUpgradeButton()\r\n  if not Offline or not Offline.state or Offline.online then return end\r\n  local rune = RuneUnwearUI.S2CRuneInst\r\n  local desc = rune and rune_desc[rune.resID]\r\n  if not desc or desc.CanLvup~=1 or desc.Feature==card_cs_pb.RUNE_FEATURE_SPEC then return end\r\n  local close, unwear = RuneUnwearLayer.btnClose, RuneUnwearLayer.unWearBtn\r\n  if not close or not unwear or not close:getParent() then return end\r\n  local parent = close:getParent()\r\n  local leftX,leftY = close:getPosition()\r\n  local rightX,rightY = unwear:getPosition()\r\n  close:setPositionX(leftX-25)\r\n  unwear:setPositionX(rightX+25)\r\n  local button = ButtonStyle.create('一键升级')\r\n  button:setPosition(ccp((leftX+rightX)/2,(leftY+rightY)/2))\r\n  button:setTouchPriority(g_Priority_FourthLayer_Button_Default)\r\n  RuneUnwearLayer.maxUpgradeButton = button\r\n  parent:addChild(button,2)\r\n  button:addHandleOfControlEvent(function()\r\n    local layer = RuneUnwearUI.layer\r\n    if not layer or RuneUnwearLayer.maxUpgradeButton~=button then return end\r\n    local current = RuneUnwearUI.S2CRuneInst\r\n    local plan,why = maxUpgradePlan()\r\n    if not plan then CardFloatTIPS.ShowDefault(why or '符文无法升级');return end\r\n    local source = {\r\n      iCharacterID = CommonFunc:GetCollectionID(RuneUnwearUI.targetCharacterID),\r\n      iInstType = RuneUnwearUI.runeInstType,\r\n      iInstID = current.instID,\r\n    }\r\n    local function send()\r\n      if RuneUnwearUI.layer~=layer then return end\r\n      local visible = RuneUnwearUI.S2CRuneInst\r\n      if not visible or visible.instID~=source.iInstID or visible.level~=plan.from\r\n        or visible.resID~=current.resID then\r\n        CardFloatTIPS.ShowDefault('符文已变化，请重新升级')\r\n        return\r\n      end\r\n      RuneUnwearUI.runeID = visible.resID\r\n      if RuneLogic:reqUpgrade(source,plan.to-plan.from,plan) then\r\n        ButtonStyle.setEnabled(button,false)\r\n      end\r\n    end\r\n    if plan.from<40 and plan.to>=40 then\r\n      local gold = plan.gold>0 and string.format('、金币 %d',plan.gold) or ''\r\n      messagebox:create4('一键升级',\r\n        string.format('升到 %d 级需消耗符文石 %d%s。达到40级后无法分解，确认升级？',plan.to,plan.stone,gold),send)\r\n    else\r\n      send()\r\n    end\r\n  end,CCControlEventTouchUpInside)\r\nend\r\n"
+        },
+        {
+          "line": 122,
+          "remove": 0,
+          "insert": "  local maxButton = RuneUnwearLayer.maxUpgradeButton\r\n  if maxButton then ButtonStyle.setEnabled(maxButton,maxUpgradePlan()~=nil)end\r\n"
+        },
+        {
+          "line": 216,
+          "remove": 0,
+          "insert": "  addMaxUpgradeButton()\r\n"
+        },
+        {
+          "line": 271,
+          "remove": 0,
+          "insert": "    updateUpgradeButtons()\r\n"
+        }
+      ]
+    },
+    "assets/luaScript/uilogic/rune/rune_logic.lua": {
+      "before": "179189f65653421e075099c20d2c6ce736fbe374ec48677df15eb253d21b151a",
+      "after": "f0724dcd9c8c460cc3ed2f9a5663d8f6bdbfd1e1e5d106dcb6cf76020d534a22",
+      "edits": [
+        {
+          "line": 331,
+          "remove": 1,
+          "insert": "function RuneLogic:reqUpgrade(runeInst, upLevel, batch)\r\n"
+        },
+        {
+          "line": 342,
+          "remove": 0,
+          "insert": "  if batch then\r\n    if not Offline or not Offline.state or Offline.online then return false end\r\n    require('offline/FeatureEconomy').bindUpgrade(msg,batch)\r\n    return Offline.send(msg)\r\n  end\r\n"
+        }
+      ]
+    }
+  }
+}

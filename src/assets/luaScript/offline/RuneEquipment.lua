@@ -207,7 +207,7 @@ function R.execute(O,req)
   elseif q.cmd==p.RUNE_LVUP or q.cmd==p.RUNE_UPCLASS or q.cmd==p.RUNE_LEARN_REFRESH then
    local src=q.cmd==p.RUNE_LVUP and q.upLevel.rune or(q.cmd==p.RUNE_LEARN_REFRESH and q.learnRefresh.rune or q.rune)
    assert(src.type==p.RUNE_IN_CHARACTER,'符文培养须先装备到角色')
-   local v,c=selected(s,src);local result=require('offline/RuneTraining').apply(s,q.cmd,q,v)
+   local v,c=selected(s,src);local result=require('offline/RuneTraining').apply(s,q.cmd,q,v,E.upgradePlan(req))
    for k,x in pairs(result)do payload[k]=x end;dirty(c)
   else error('此符文抽取公式尚未确认，未消耗资源')end
   assert(E.uint((s.runeRevision or 0)+1),'符文操作版本已用尽');s.runeRevision=(s.runeRevision or 0)+1

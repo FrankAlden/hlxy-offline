@@ -56,12 +56,53 @@ local function setInfo(s,info)
   for i,v in ipairs(s.fofa.list)do if v.characterID==info.characterID then s.fofa.list[i]=info;return end end
   s.fofa.list[#s.fofa.list+1]=info
 end
+local function maxPlan(s,info)
+  local level,progress=info.level,info.consumeBook
+  local books,byID,key={},{},{info.characterID,level,progress}
+  while level<F.maxLevel do
+    local id,need=F.need(info.characterID,level)
+    need=need-progress
+    local cost=byID[id]
+    local spent=cost and cost.num or 0
+    if (s.scores[tostring(id)]or 0)-spent<need then break end
+    if not cost then
+      cost={id=id,num=0}
+      byID[id]=cost
+      books[#books+1]=cost
+    end
+    cost.num=spent+need
+    level,progress=level+1,0
+  end
+  if level==info.level then return nil end
+  key[#key+1]=level
+  for _,cost in ipairs(books)do key[#key+1]=cost.id..'='..cost.num end
+  local firstBook,firstNeed=F.need(info.characterID,info.level)
+  return {from=info.level,to=level,books=books,bookID=firstBook,num=firstNeed-info.consumeBook,
+    signature=table.concat(key,':')}
+end
+
+function F.maxPlan(s,id)
+  if not F.owned(s,id) then return nil,'没有对应角色卡牌' end
+  if not F.open(s,id) then return nil,'佛法尚未开放，专属法宝需达到10级' end
+  local info=F.info(s,id)
+  if info.level>=F.maxLevel then return nil,'佛法已满重' end
+  local plan=maxPlan(s,info)
+  if not plan then return nil,'当前经书不足以升满下一重' end
+  return plan
+end
+
 local function knownBook(id)
   for _,d in pairs(fofa_desc)do for _,book in ipairs(d.Book)do if book==id then return true end end end
   return false
 end
 function F.execute(O,req)
   local p=card_cs_pb;local q=req.msg2s.fofa
+  local batch=E.upgradePlan(req)
+  local scope
+  if batch then
+    scope={scoreIDs={},pointIDs={}}
+    for _,cost in ipairs(batch.books)do scope.scoreIDs[#scope.scoreIDs+1]=cost.id end
+  end
   E.run(O,req,function()
     local payload={cmd=q.cmd};local s=O.state
     F.validate(s)
@@ -71,9 +112,17 @@ function F.execute(O,req)
       assert(F.open(s,r.characterID),'佛法尚未开放：对应专属法宝须达到10级，且角色未被封印')
       local old=F.info(s,r.characterID);local id,n=F.need(r.characterID,old.level)
       assert(r.bookID==id,'修炼经书类型不符');assert(r.num<=n-old.consumeBook,'提交经书超过本级所需数量')
-      E.score(s,id,-r.num)
       local info={characterID=r.characterID,level=old.level,consumeBook=old.consumeBook+r.num}
-      if info.consumeBook==n then info.level=info.level+1;info.consumeBook=0 end
+      if batch then
+        local plan=maxPlan(s,old)
+        assert(plan and plan.signature==batch.signature and r.bookID==plan.bookID and r.num==plan.num,
+          '佛法进度或经书已变化，请重新升级')
+        for _,cost in ipairs(plan.books)do E.score(s,cost.id,-cost.num)end
+        info.level,info.consumeBook=plan.to,0
+      else
+        E.score(s,id,-r.num)
+        if info.consumeBook==n then info.level=info.level+1;info.consumeBook=0 end
+      end
       setInfo(s,info);payload.lvup={info=info}
     elseif q.cmd==p.FOFA_COMPOSE then
       local r=q.compose;E.count(r.count);local d=assert(card_scoredesc[r.bookID],'经书不存在')
@@ -99,7 +148,7 @@ function F.execute(O,req)
       payload.decompose={bookID1=r.bookID,num1=r.num,bookID2=d.DecomposeID,num2=r.num*d.DecomposeNum}
     else error('此佛法操作尚未支持')end
     return {type=p.FOFA,field='fofa',payload=payload}
-  end)
+  end,scope)
 end
 -- These are precisely the flat/all-card and common-trump terms in TrumpLogic.
 function F.trumpBonus(s,c)

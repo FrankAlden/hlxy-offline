@@ -2,6 +2,15 @@
 local E={version=1,maxBatch=1000}
 local T=require('offline/Tasks')
 local bindings=setmetatable({},{__mode='k'})
+local upgrades=setmetatable({},{__mode='k'})
+function E.bindUpgrade(req,plan)
+  local p=card_cs_pb;local q=req.msg2s
+  assert(q.type==p.RUNE and q.rune.cmd==p.RUNE_LVUP or q.type==p.FOFA and q.fofa.cmd==p.FOFA_LVUP,
+    '一键升级请求类型无效')
+  assert(not bindings[req] and not upgrades[req] and type(plan.signature)=='string','一键升级请求已绑定')
+  upgrades[req]=T.clone(plan)
+end
+function E.upgradePlan(req)return upgrades[req]end
 local marks=setmetatable({},{__mode='k'})
 local consumed=setmetatable({},{__mode='k'})
 local issued=0
@@ -110,6 +119,8 @@ function E.describe(req)
       add(q.market.cmd,q.market:HasField('buyTrumpTimes')and 'present'or 'absent',q.market.buyTrumpTimes);key='trumpMarket'
     else add(q.market.cmd,q.market.nimbus.id);key=key..':nimbus'end
   end
+  local upgrade=upgrades[req]
+  if upgrade then add('upgrade-max',upgrade.signature)end
   return key,table.concat(a,'/')
 end
 function E.attach(O,req,serial)
@@ -265,7 +276,7 @@ function E.run(O,req,action,scope)
     -- Internal bounded mutation plans for cultivation and rune-shop purchases. The outer
     -- Tasks transaction still retains the complete rollback image.
     -- v92: 金身升级同样是"有界变更计划"（最多 9 种材料 + 舍利 + role.by），镜像只复制这 10 个 score。
-    assert(req.msg2s.type==card_cs_pb.BOSS or(req.msg2s.type==card_cs_pb.TOWER and req.msg2s.tower.cmd==card_cs_pb.TOWER_ELITE_AWARD)or req.msg2s.type==card_cs_pb.PRACTICE or req.msg2s.type==card_cs_pb.RUNE or req.msg2s.type==card_cs_pb.JINSHEN or
+    assert(req.msg2s.type==card_cs_pb.FOFA and upgrades[req] or req.msg2s.type==card_cs_pb.BOSS or(req.msg2s.type==card_cs_pb.TOWER and req.msg2s.tower.cmd==card_cs_pb.TOWER_ELITE_AWARD)or req.msg2s.type==card_cs_pb.PRACTICE or req.msg2s.type==card_cs_pb.RUNE or req.msg2s.type==card_cs_pb.JINSHEN or
       (req.msg2s.type==card_cs_pb.EXSHOP and req.msg2s.exshop.cmd==card_cs_pb.EXSHOP_EXCHG
       and req.msg2s.exshop.exchg.ShopType==card_cs_pb.EXSHOP_CAMPFIGHT),'不支持此操作的精简通知范围')
     before={scope=scope,scores={},cards={},missionAwards={points={}},by=O.state.role.by,tb=O.state.role.tb,accuTb=O.state.role.accuTb}

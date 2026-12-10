@@ -1,0 +1,279 @@
+--- a/org/cocos2dx/lib/Cocos2dxActivity.smali
++++ b/org/cocos2dx/lib/Cocos2dxActivity.smali
+@@ -418,4 +418,6 @@
+     .line 84
+     invoke-super {p0}, Landroid/app/Activity;->onResume()V
++
++    invoke-static {p0}, Lorg/cocos2dx/lib/Cocos2dxRefreshRate;->requestWindow(Landroid/app/Activity;)V
+ 
+     .line 86
+--- a/org/cocos2dx/lib/Cocos2dxGLSurfaceView.smali
++++ b/org/cocos2dx/lib/Cocos2dxGLSurfaceView.smali
+@@ -589,4 +589,10 @@
+     .line 160
+     invoke-super {p0}, Landroid/opengl/GLSurfaceView;->onResume()V
++
++    invoke-virtual {p0}, Lorg/cocos2dx/lib/Cocos2dxGLSurfaceView;->getHolder()Landroid/view/SurfaceHolder;
++
++    move-result-object v0
++
++    invoke-static {v0}, Lorg/cocos2dx/lib/Cocos2dxRefreshRate;->requestSurface(Landroid/view/SurfaceHolder;)V
+ 
+     .line 162
+@@ -1033,2 +1039,12 @@
+     return-void
+ .end method
++
++.method public surfaceChanged(Landroid/view/SurfaceHolder;III)V
++    .locals 0
++
++    invoke-super {p0, p1, p2, p3, p4}, Landroid/opengl/GLSurfaceView;->surfaceChanged(Landroid/view/SurfaceHolder;III)V
++
++    invoke-static {p1}, Lorg/cocos2dx/lib/Cocos2dxRefreshRate;->requestSurface(Landroid/view/SurfaceHolder;)V
++
++    return-void
++.end method
+--- a/org/cocos2dx/lib/Cocos2dxRenderer.smali
++++ b/org/cocos2dx/lib/Cocos2dxRenderer.smali
+@@ -12,15 +12,19 @@
+ .field private static final NANOSECONDSPERSECOND:J = 0x3b9aca00L
+ 
+-.field private static sAnimationInterval:J
++.field private static final TARGET_INTERVAL_NS:J = 0x69f6bcL
++
++.field private static volatile sAnimationInterval:J
++
++.field private static volatile sDisplayInterval:J
+ 
+ 
+ # instance fields
+-.field private mLastTickInNanoSeconds:J
++.field private mNextFrameNs:J
++
++.field private mPacedIntervalNs:J
+ 
+ .field private mScreenHeight:I
+ 
+ .field private mScreenWidth:I
+-
+-.field private renderingElapsedTime:J
+ 
+ 
+@@ -31,5 +35,5 @@
+     .prologue
+     .line 40
+-    const-wide/32 v0, 0xfe502a
++    sget-wide v0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->TARGET_INTERVAL_NS:J
+ 
+     sput-wide v0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->sAnimationInterval:J
+@@ -88,5 +92,5 @@
+ 
+ .method public static setAnimationInterval(D)V
+-    .locals 2
++    .locals 5
+     .param p0, "pAnimationInterval"    # D
+ 
+@@ -99,7 +103,32 @@
+     double-to-long v0, v0
+ 
++    sget-wide v2, Lorg/cocos2dx/lib/Cocos2dxRenderer;->TARGET_INTERVAL_NS:J
++
++    cmp-long v4, v0, v2
++
++    if-gez v4, :cond_0
++
++    move-wide v0, v2
++
++    :cond_0
+     sput-wide v0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->sAnimationInterval:J
+ 
+     .line 60
++    return-void
++.end method
++
++.method static setDisplayRefreshRate(F)V
++    .locals 4
++
++    const-wide v0, 0x41cdcd6500000000L    # 1.0E9
++
++    float-to-double v2, p0
++
++    div-double/2addr v0, v2
++
++    double-to-long v0, v0
++
++    sput-wide v0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->sDisplayInterval:J
++
+     return-void
+ .end method
+@@ -222,5 +251,5 @@
+ 
+ .method public handleOnResume()V
+-    .locals 0
++    .locals 2
+ 
+     .prologue
+@@ -228,4 +257,8 @@
+     invoke-static {}, Lorg/cocos2dx/lib/Cocos2dxRenderer;->nativeOnResume()V
+ 
++    const-wide/16 v0, 0x0
++
++    iput-wide v0, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->mNextFrameNs:J
++
+     .line 177
+     return-void
+@@ -233,72 +266,81 @@
+ 
+ .method public onDrawFrame(Ljavax/microedition/khronos/opengles/GL10;)V
+-    .locals 10
++    .locals 9
+     .param p1, "gl"    # Ljavax/microedition/khronos/opengles/GL10;
+ 
+-    .prologue
+-    const-wide/32 v8, 0xf4240
+-
+-    .line 100
+-    :try_start_0
+-    iget-wide v4, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->renderingElapsedTime:J
+-
+-    mul-long/2addr v4, v8
+-
+-    sget-wide v6, Lorg/cocos2dx/lib/Cocos2dxRenderer;->sAnimationInterval:J
+-
+-    cmp-long v1, v4, v6
+-
+-    if-gez v1, :cond_0
+-
+-    .line 101
+-    sget-wide v4, Lorg/cocos2dx/lib/Cocos2dxRenderer;->sAnimationInterval:J
+-
+-    iget-wide v6, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->renderingElapsedTime:J
+-
+-    mul-long/2addr v6, v8
+-
+-    sub-long/2addr v4, v6
+-
+-    const-wide/32 v6, 0xf4240
+-
+-    div-long/2addr v4, v6
+-
+-    invoke-static {v4, v5}, Ljava/lang/Thread;->sleep(J)V
+-    :try_end_0
+-    .catch Ljava/lang/InterruptedException; {:try_start_0 .. :try_end_0} :catch_0
+-
+-    .line 113
++    sget-wide v0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->sAnimationInterval:J
++
++    sget-wide v2, Lorg/cocos2dx/lib/Cocos2dxRenderer;->sDisplayInterval:J
++
++    cmp-long v8, v2, v0
++
++    if-lez v8, :cond_0
++
++    move-wide v0, v2
++
+     :cond_0
+-    :goto_0
+-    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
++    invoke-static {}, Ljava/lang/System;->nanoTime()J
+ 
+     move-result-wide v2
+ 
+-    .line 117
+-    .local v2, "renderingStartedTimestamp":J
++    iget-wide v4, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->mNextFrameNs:J
++
++    iget-wide v6, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->mPacedIntervalNs:J
++
++    cmp-long v8, v6, v0
++
++    if-nez v8, :cond_1
++
++    const-wide/16 v6, 0x0
++
++    cmp-long v8, v4, v6
++
++    if-nez v8, :cond_2
++
++    :cond_1
++    iput-wide v0, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->mPacedIntervalNs:J
++
++    move-wide v4, v2
++
++    :cond_2
++    sub-long v6, v4, v2
++
++    const-wide/16 v2, 0x0
++
++    cmp-long v8, v6, v2
++
++    if-lez v8, :cond_3
++
++    invoke-static {v6, v7}, Ljava/util/concurrent/locks/LockSupport;->parkNanos(J)V
++
++    invoke-static {}, Ljava/lang/System;->nanoTime()J
++
++    move-result-wide v2
++
++    invoke-static {}, Ljava/lang/Thread;->interrupted()Z
++
++    move-result v8
++
++    if-eqz v8, :cond_2
++
++    move-wide v4, v2
++
++    :cond_3
++    neg-long v6, v6
++
++    cmp-long v8, v6, v0
++
++    if-ltz v8, :cond_4
++
++    add-long/2addr v4, v6
++
++    :cond_4
++    add-long/2addr v4, v0
++
++    iput-wide v4, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->mNextFrameNs:J
++
+     invoke-static {}, Lorg/cocos2dx/lib/Cocos2dxRenderer;->nativeRender()V
+ 
+-    .line 120
+-    invoke-static {}, Ljava/lang/System;->currentTimeMillis()J
+-
+-    move-result-wide v4
+-
+-    sub-long/2addr v4, v2
+-
+-    iput-wide v4, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->renderingElapsedTime:J
+-
+-    .line 134
+-    return-void
+-
+-    .line 103
+-    .end local v2    # "renderingStartedTimestamp":J
+-    :catch_0
+-    move-exception v0
+-
+-    .line 104
+-    .local v0, "e":Ljava/lang/InterruptedException;
+-    invoke-virtual {v0}, Ljava/lang/InterruptedException;->printStackTrace()V
+-
+-    goto :goto_0
++    return-void
+ .end method
+ 
+@@ -328,9 +370,7 @@
+ 
+     .line 84
+-    invoke-static {}, Ljava/lang/System;->nanoTime()J
+-
+-    move-result-wide v0
+-
+-    iput-wide v0, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->mLastTickInNanoSeconds:J
++    const-wide/16 v0, 0x0
++
++    iput-wide v0, p0, Lorg/cocos2dx/lib/Cocos2dxRenderer;->mNextFrameNs:J
+ 
+     .line 85

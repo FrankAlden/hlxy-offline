@@ -1,0 +1,171 @@
+{
+  "bases": {
+    "216": "a007f77f1179cc1d7760d4a3068e04013b0c18716d1c51cae6a160185c52effc",
+    "217": "4380fabda93b089f12dde9e5435923d2b6d8751d1252b74212d8d5907f5ff276"
+  },
+  "manifest": {
+    "before": "d3ef94a2092b703663130ca6e143f4aa33b4abb639b0abcbd2672beb67ee6162",
+    "after": "d22b167a161b13db63ae17e04cc2820d203391c274dca9fe98ae0aa86c1f6642",
+    "bytes": [
+      [
+        5110,
+        54,
+        55
+      ],
+      [
+        5736,
+        192,
+        193
+      ]
+    ]
+  },
+  "client": {
+    "assets/luaScript/fight/fight_vedio.lua": {
+      "before": "f735a5d8ef1dec0b36ce9682a37f903683eeb56cf22ae4447b271bc10bc4c3b7",
+      "after": "4efb4cd3e0305f82a2fc976c0fe15ff6c183e6df85811ed508e19d13095121b0",
+      "edits": [
+        {
+          "line": 153,
+          "remove": 0,
+          "insert": "  if iReason==9007 then\r\n    local replay=require('offline/LocalArenaUI')\r\n    local record=replay.currentRecord()\r\n    replay.finish()\r\n    FightVedio.release()\r\n    require('offline/RealmRaidUI').back(record)\r\n    return\r\n  end\r\n"
+        }
+      ]
+    },
+    "assets/luaScript/fight/fightsystem_pvp.lua": {
+      "before": "0413da4cc2c5cb99d1220703d1152c4b9a3db2e1b9f9b28fb0ec322c4bdbcd78",
+      "after": "9d7bbb7f27c21475f0b57a442a2d082f30ea1245cad46b7bcf530d2f04127a40",
+      "edits": [
+        {
+          "line": 133,
+          "remove": 1,
+          "insert": "  if FightVedio and (FightVedio.l_vedioReason==9002 or FightVedio.l_vedioReason==9003 or FightVedio.l_vedioReason==9004 or FightVedio.l_vedioReason==9006 or FightVedio.l_vedioReason==9007) then\r\n"
+        },
+        {
+          "line": 512,
+          "remove": 1,
+          "insert": "  if FightVedio and (FightVedio.l_vedioReason==9004 or FightVedio.l_vedioReason==9006 or FightVedio.l_vedioReason==9007) then require('offline/LocalArenaUI').result();return end\r\n"
+        },
+        {
+          "line": 574,
+          "remove": 1,
+          "insert": "  if FightVedio and (FightVedio.l_vedioReason==9004 or FightVedio.l_vedioReason==9006 or FightVedio.l_vedioReason==9007) then require('offline/LocalArenaUI').result();return end\r\n"
+        }
+      ]
+    },
+    "assets/luaScript/launch_nochange/Authorization.lua": {
+      "before": "66b67f11800d9e7d2fd89acac9f9ae0086008e1d99df7451769a9e728701666f",
+      "after": "4a760934ba2ed31e729dfa1bac256e858f0cb7869e4139ddb803222505248b7f",
+      "edits": [
+        {
+          "line": 396,
+          "remove": 1,
+          "insert": "\tlocal lblVersion = CCLabelTTF:create(\"单机修复版 v217\", \"Arial\", 24);\r\n"
+        }
+      ]
+    },
+    "assets/luaScript/uilogic/card/card_info_attr.lua": {
+      "before": "1bb4caf5cdd5943eec3d081dbf5ce431c1d638b7b6d0d5515914506874cdb7ef",
+      "after": "6958d96f2343877b9d4d21f236291198a66a9b778511531ad08f64fd2dca7e52",
+      "edits": [
+        {
+          "line": 443,
+          "remove": 0,
+          "insert": "    if Offline and Offline.state then\r\n      ultiSkillID=require('offline/Fofa').ultimate(Offline.state,carddesc)\r\n    end\r\n"
+        }
+      ]
+    },
+    "assets/luaScript/uilogic/fight/fight_auto_fight_ui.lua": {
+      "before": "0a11d5862683192c2a88bf3a30f5777bd305662030c153fbabdd70a2d0ebcb74",
+      "after": "ca6fb967c2dcde123180019bb0a52259ecff84bbc637caf1d647983cca278f9d",
+      "edits": [
+        {
+          "line": 75,
+          "remove": 7,
+          "insert": "    if leftTip then leftTip:setString('扫荡只消耗体力') end\n"
+        },
+        {
+          "line": 106,
+          "remove": 0,
+          "insert": "        return\n"
+        },
+        {
+          "line": 121,
+          "remove": 46,
+          "insert": "    local remaining=tonumber(self.missionInfo.fightableNum) or -1\n    local limit=math.min(AutoFight_MaxRoundPreFight, cardVIPConfig.SweepLimit)\n    local times=remaining<0 and limit or math.min(remaining,limit)\n    maxTimes:setString(tostring(times))\n    isFightNAble=times>1\n    isFight1Able=times>0\n"
+        },
+        {
+          "line": 663,
+          "remove": 6,
+          "insert": "      onSureFight()\n"
+        }
+      ]
+    },
+    "assets/luaScript/uilogic/fight/fight_levelselect_ui.lua": {
+      "before": "53801663401891b1b962cf631b76da3c963410dac8440b3ffadfeaa995e317d8",
+      "after": "74e114fc6a25409985171d0c3987b46da66708b4bdb65c1b198e2dd7808305a7",
+      "edits": [
+        {
+          "line": 446,
+          "remove": 1,
+          "insert": "\t\t\tlocal sweeps = require('offline/Sweeps');\r\n\t\t\tlocal partner = sweeps.isPartnerMission(missionInfo.missionId);\r\n\t\t\tif starNum ~= 3 or (not partner and MissionLogic:GetFinishNormalMissionID() < 41100201) then\r\n"
+        },
+        {
+          "line": 457,
+          "remove": 1,
+          "insert": "\t\t\telseif partner or sweeps.isPeachMission(missionInfo.missionId) then\r\n"
+        },
+        {
+          "line": 459,
+          "remove": 1,
+          "insert": "\t\t\t\tautoFightBtn:setEnabled((tonumber(missionInfo.fightableNum) or -1) ~= 0);\r\n"
+        },
+        {
+          "line": 463,
+          "remove": 5,
+          "insert": "\t\t\t\t\tautoFightBtn:setEnabled((tonumber(missionInfo.fightableNum) or -1) ~= 0);\r\n"
+        }
+      ]
+    },
+    "assets/luaScript/uilogic/fight/fight_pworldselect_ui.lua": {
+      "before": "0780789dfc2afbf64addf29062408092bffd208f5e1b8cdf8532e4fcd1553551",
+      "after": "a097f9eb0c1d61817bf3745b8ce02ef8e3d8ee106912e4e783fecafb510c3651",
+      "edits": [
+        {
+          "line": 499,
+          "remove": 0,
+          "insert": "  local hasRaid = Offline and Offline.state and not Offline.online\n  local offset = hasRaid and 1 or 0\n"
+        },
+        {
+          "line": 503,
+          "remove": 1,
+          "insert": "      r = #activityTable + offset\n"
+        },
+        {
+          "line": 512,
+          "remove": 0,
+          "insert": "      if hasRaid and param1 == 0 then\n        require('offline/RealmRaidUI').addEntry(param2)\n        return param2\n      end\n"
+        },
+        {
+          "line": 518,
+          "remove": 1,
+          "insert": "      local actItem = activityTable[param1 + 1 - offset]\n"
+        },
+        {
+          "line": 541,
+          "remove": 0,
+          "insert": "      if hasRaid and idx == 0 then\n        if fn == \"cellTouched\" then\n          require('offline/RealmRaidUI').open()\n        end\n        return\n      end\n"
+        },
+        {
+          "line": 543,
+          "remove": 1,
+          "insert": "        local actItem = activityTable[idx + 1 - offset]\n"
+        },
+        {
+          "line": 567,
+          "remove": 1,
+          "insert": "            index = idx + 1 - offset,\n"
+        }
+      ]
+    }
+  }
+}
